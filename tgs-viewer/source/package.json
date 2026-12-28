@@ -1,0 +1,75 @@
+{
+  "name": "tgs-viewer",
+  "displayName": "TGS Viewer",
+  "description": "Открывайте эмодзи и стикеры Telegram (.tgs) и анимации Lottie (.json) в VS Code. Проверяйте прозрачность, меняйте скорость и просматривайте движение по кадрам.",
+  "version": "1.0.2",
+  "publisher": "Netty",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "main": "./extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "activationEvents": [
+    "onCustomEditor:tgsViewer.telegram",
+    "onCustomEditor:tgsViewer.json",
+    "onCommand:tgsViewer.open"
+  ],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "tgsViewer.telegram",
+        "displayName": "TGS Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.tgs"
+          },
+          {
+            "filenamePattern": "*.TGS"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "tgsViewer.json",
+        "displayName": "TGS Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.json"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "tgsViewer.open",
+        "title": "TGS Viewer: Открыть предпросмотр",
+        "icon": "$(open-preview)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "tgsViewer.open",
+          "when": "resourceExtname == .json",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "tgsViewer.open",
+          "when": "resourceExtname == .json || resourceExtname == .tgs",
+          "group": "navigation"
+        }
+      ]
+    }
+  }
+}
