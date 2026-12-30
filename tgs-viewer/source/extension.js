@@ -2,6 +2,7 @@ const vscode=require('vscode'), fs=require('node:fs'), path=require('node:path')
 const {decode}=require('./reader')
 exports.activate=context=>{
   const root=vscode.Uri.joinPath(context.extensionUri,'media')
+  const lib=require('./library')(context,root)
   const template=fs.readFileSync(path.join(__dirname,'media','view.html'),'utf8')
   const loopEnabled=()=>vscode.workspace.getConfiguration('tgsViewer').get('loop',false)
   const provider={
@@ -9,6 +10,8 @@ exports.activate=context=>{
     resolveCustomEditor(doc,panel){
       const w=panel.webview,uri=doc.uri
       w.options={enableScripts:true,localResourceRoots:[root]}
+      let hash
+      const updates=lib.events.event(h=>{if(h===hash)w.postMessage({id:lib.lookup(h)})})
       let timer,disposed=false,revision=0
       async function refresh(){
         const current=++revision
@@ -18,6 +21,9 @@ exports.activate=context=>{
           if(info.size>8388608)throw Error('Размер файла превышает 8 МБ.')
           const bytes=await vscode.workspace.fs.readFile(uri)
           msg={...decode(bytes,uri.path),name:path.posix.basename(uri.path)}
+          if(current!==revision)return
+          hash=lib.digest(msg.type==='TGS'?require('node:zlib').gunzipSync(bytes):bytes)
+          msg.id=lib.lookup(hash)
         }catch(e){msg={error:e.code?'Не удалось прочитать файл. Проверьте путь и права доступа.':e.message}}
         if(!disposed && current===revision)await w.postMessage({...msg,loop:loopEnabled()})
       }
@@ -27,6 +33,12 @@ exports.activate=context=>{
       })
       const sub=w.onDidReceiveMessage(async m=>{
         if(m==='ready'||m==='reload')return refresh()
+        if(m?.type==='compare'){
+          const picked=await vscode.window.showOpenDialog({canSelectMany:false,filters:{Lottie:['tgs','json']}})
+          if(picked?.length)await vscode.commands.executeCommand('tgsViewer.compare',uri,[uri,picked[0]])
+          return
+        }
+        try{await lib.actions(m,uri,hash)}catch(e){vscode.window.showErrorMessage(e.message)}
         if(m?.type==='loop' && typeof m.value==='boolean'){
           try{
             await vscode.workspace.getConfiguration('tgsViewer').update('loop',m.value,vscode.ConfigurationTarget.Global)
@@ -40,7 +52,7 @@ exports.activate=context=>{
       const watcher=vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.joinPath(uri,'..'),'*'))
       const changed=u=>{if(u.toString()===uri.toString())schedule()}
       watcher.onDidChange(changed);watcher.onDidCreate(changed);watcher.onDidDelete(changed)
-      panel.onDidDispose(()=>{disposed=true;clearTimeout(timer);watcher.dispose();settings.dispose();sub.dispose()})
+      panel.onDidDispose(()=>{disposed=true;clearTimeout(timer);watcher.dispose();updates.dispose();settings.dispose();sub.dispose()})
       w.html=template.replaceAll('@CSP@',w.cspSource).replace(/@file:([\w.-]+)@/g,(_,n)=>w.asWebviewUri(vscode.Uri.joinPath(root,n)).toString())
     }
   }

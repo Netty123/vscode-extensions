@@ -1,0 +1,6 @@
+<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src @CSP@; style-src @CSP@ 'unsafe-inline'; img-src data:"><link rel="stylesheet" href="@file:viewer.css@"></head><body>
+<header><strong id="title"></strong><span id="total"></span><button id="folder">Папка…</button></header>
+<section id="tools"><input type="search" id="query" placeholder="Поиск"><select id="sort"><option value="name">По имени</option><option value="size">По весу</option></select><select id="kind"><option value="">Все</option><option value="motion">Анимации</option><option value="still">Статичные</option></select><button id="pair">Сравнить два</button><button id="compact">Подписи</button></section>
+<section><button id="run">▶ Все</button><select id="bg"><option value="dark">Тёмный</option><option value="light">Светлый</option><option value="grid">Сетка</option></select><input id="scale" type="range" min="48" max="420" title="Размер миниатюр"></section>
+<section id="empty">Выберите папку с файлами .tgs</section><main id="cards" class="dark"></main>
+<script src="@file:lottie-canvas.js@"></script><script src="@file:gallery.js@"></script></body></html>
