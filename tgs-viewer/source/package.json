@@ -2,7 +2,7 @@
   "name": "tgs-viewer",
   "displayName": "TGS Viewer",
   "description": "Открывайте эмодзи и стикеры Telegram (.tgs) и анимации Lottie (.json) в VS Code. Проверяйте прозрачность, меняйте скорость и просматривайте движение по кадрам.",
-  "version": "1.0.2",
+  "version": "1.1.1",
   "publisher": "Netty",
   "engines": {
     "vscode": "^1.85.0"
@@ -70,6 +70,17 @@
           "group": "navigation"
         }
       ]
+    },
+    "configuration": {
+      "title": "TGS Viewer",
+      "properties": {
+        "tgsViewer.loop": {
+          "type": "boolean",
+          "scope": "application",
+          "default": false,
+          "description": "Повторять анимации во всех вкладках TGS Viewer."
+        }
+      }
     }
   }
 }

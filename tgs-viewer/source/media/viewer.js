@@ -1,6 +1,8 @@
 'use strict'
 const api=acquireVsCodeApi(), $=id=>document.getElementById(id)
-const state={bg:'dark',color:'#387fc0',speed:'1',loop:true,zoom:1,...api.getState()}
+const state={bg:'dark',color:'#387fc0',speed:'1',zoom:1,...api.getState()}
+delete state.loop
+let loop=false
 const save=()=>api.setState(state)
 let anim=null,count=0,w=512,h=512,dx=0,dy=0,drag=null,ended=false
 function background(bg){
@@ -40,9 +42,16 @@ $('plus').onclick=()=>zoom(1.25);$('minus').onclick=()=>zoom(.8);$('fit').onclic
 $('refresh').onclick=()=>api.postMessage('reload')
 $('speed').value=state.speed
 $('speed').onchange=e=>{state.speed=e.target.value;anim?.setSpeed(+state.speed);save()}
-function looping(){$('loop').setAttribute('aria-pressed',state.loop);if(anim)anim.loop=state.loop}
-$('loop').onclick=()=>{state.loop=!state.loop;looping();save()}
-looping()
+function setLoop(value){
+ loop=value
+ $('loop').setAttribute('aria-pressed',String(loop))
+ if(anim)anim.loop=loop
+}
+$('loop').onclick=()=>{
+ setLoop(!loop)
+ api.postMessage({type:'loop',value:loop})
+}
+setLoop(false)
 const current=()=>Math.min(count-1,Math.max(0,Math.floor(anim?.currentFrame||0)))
 function sync(){
  if(!anim)return
@@ -72,6 +81,7 @@ function reset(){
 }
 function fail(msg){reset();$('note').hidden=false;$('note').textContent=msg}
 window.addEventListener('message',e=>{
+ if(typeof e.data?.loop==='boolean')setLoop(e.data.loop)
  const {error,data,size,type,name}=e.data||{}
  if(error){fail(error);return}
  if(!data)return
@@ -84,14 +94,13 @@ window.addEventListener('message',e=>{
  for(const value of metrics){const span=document.createElement('span');span.textContent=value;$('info').append(span)}
  $('note').hidden=true;layout()
  try{
- anim=lottie.loadAnimation({container:$('art'),renderer:'svg',loop:state.loop,autoplay:false,animationData:data,rendererSettings:{progressiveLoad:false}})
+ anim=lottie.loadAnimation({container:$('art'),renderer:'svg',loop,autoplay:false,animationData:data,rendererSettings:{progressiveLoad:false}})
  anim.setSpeed(+state.speed)
  anim.addEventListener('enterFrame',sync)
  anim.addEventListener('complete',()=>{ended=true;sync()})
  anim.addEventListener('data_failed',()=>fail('Не удалось загрузить анимацию.'))
  anim.addEventListener('error',()=>fail('Не удалось отрисовать анимацию.'))
  anim.goToAndStop(0,true)
- if(count>1)anim.play()
  sync()
  }catch{fail('Не удалось отрисовать файл. Проверьте совместимость с Lottie SVG.')}
 })
